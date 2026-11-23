@@ -825,10 +825,6 @@ We kunnen twee "groepen" van deeltjes aanmaken, elk  met een andere massa. Als w
 ```
 
 ```python
-
-```
-
-```python
 # Particles
 dt = 0.1
 particles = []
@@ -935,6 +931,14 @@ ani = FuncAnimation(
 plt.close(fig)
 HTML(ani.to_jshtml())
 
+
+```
+
+```python
+
+```
+
+```python
 
 ```
 
