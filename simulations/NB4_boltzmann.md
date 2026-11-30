@@ -397,8 +397,6 @@ val, cov = curve_fit(maxwell2d, v_mid, norm_counts)
 T = particles[0].m/(2*val[0]*kb)
 kT = T*kb
 print("T = %.3e en kT = %.3e"%(T,kT))
-def function(v,m,k,T):
-    return (m*v*k*T)*np.exp(-m*(v**2)/(2*k*T))
 linspace = np.linspace(0,3*V_0,200)
 plt.plot(linspace, maxwell2d(linspace,val[0]), '--r')
 plt.stairs(norm_counts,bins,fill=True)
@@ -423,5 +421,56 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
+def create_meerdere_particles(particles):
+    particles.clear()
+    for i in range(N):
+        vx = np.random.uniform(-V_0, V_0)
+        vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        if i < N/2 :
+            m = 1
+        else:
+            m = 4
+        particles.append(ParticleClass(m=m, v=[vx, vy], r=pos, R=RADIUS))
+particles = []
+create_meerdere_particles(particles)
+print([p.m for p in particles])
+tot_licht = np.zeros(num_bins)
+tot_zwaar = np.zeros(num_bins)
+
+kb = 1.380649e-23
+for i in range(5000):
+    take_time_step(particles)
+    if i % 250 == 0:
+        v_licht = [np.linalg.norm(p.v) for p in particles if p.m == 1]
+        v_zwaar = [np.linalg.norm(p.v) for p in particles if p.m == 4]
+        counts, bins = np.histogram(v_licht, bins=num_bins, density=True, range=[0, 3*V_0])
+        tot_licht += counts
+        counts_zwaar, bins = np.histogram(v_zwaar, bins=num_bins, density=True, range=[0, 3*V_0])
+        tot_zwaar += counts_zwaar
+def maxwell2d(v,a):
+    return 2*(v*a)*np.exp(-a*(v**2))
+norm_licht = tot_licht / 20
+norm_zwaar = tot_zwaar/20
+val_licht, cov_licht = curve_fit(maxwell2d, v_mid, norm_licht)
+val_zwaar, cov_zwaar = curve_fit(maxwell2d, v_mid, norm_zwaar)
+T_licht = particles[0].m/(2*val_licht[0]*kb)
+kT_licht = T_licht*kb 
+T_zwaar = 4/(2*val_zwaar[0]*kb)
+kT_zwaar = T_zwaar*kb
+print(kT_licht,kT_zwaar)
+v = np.linspace(0, 3*V_0, 200)
+plt.figure()
+plt.stairs(norm_licht, bins, fill=True, alpha=0.5, label="m = 1")
+plt.plot(v, maxwell2d(v, val_licht[0]))
+plt.stairs(norm_zwaar, bins, fill=True, alpha=0.5, label="m = 4")
+plt.plot(v, maxwell2d(v, val_zwaar[0]))
+plt.xlabel("Speed")
+plt.ylabel("Kansdichtheid")
+plt.legend()
+plt.show()
+```
+
+```python
 
 ```
