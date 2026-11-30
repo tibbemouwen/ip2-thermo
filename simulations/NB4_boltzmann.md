@@ -161,11 +161,14 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 
 ```python tags=["NB4_uniform_particles"]
 # jouw antwoord
-
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        vy = np.random.choice([-V_0,V_0])
+        vx = 0
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
 
 
