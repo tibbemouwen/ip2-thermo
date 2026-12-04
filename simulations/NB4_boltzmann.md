@@ -161,11 +161,14 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 
 ```python tags=["NB4_uniform_particles"]
 # jouw antwoord
-
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        vy = np.random.choice([-V_0,V_0])
+        vx = 0
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
 
 
@@ -176,10 +179,28 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
+particles = []
+create_uniform_particles(particles)
+print(particles[0].v)
+E_x = []
+E_y = []
+def calculate_num_steps():
+    return int((2*BOX_SIZE_0/V_0)/(DT))
+num_steps = calculate_num_steps()
+for i in range(num_steps):
+    take_time_step(particles)
+    E_x.append(sum((p.m*(p.v[0])**2)/2 for p in particles))
+    E_y.append(sum((p.m*(p.v[1])**2)/2 for p in particles))
 
-#def calculate_num_steps():
-#    return ...
+t = np.arange(num_steps) * DT
 
+plt.figure()
+plt.plot(t, E_x, label="x")
+plt.plot(t, E_y, label="y")
+plt.xlabel("tijd")
+plt.ylabel("kinetische energie")
+plt.legend()
+plt.show()
 ### YOUR CODE HERE ###
 ```
 
@@ -242,12 +263,14 @@ for i in range(5000):
 norm_counts = tot_counts / 20
 plt.stairs(norm_counts, bins, fill='True')
 plt.show()
+
+
 ```
 
+<!-- #region -->
 ```{note} stairs vs histogram
 In de vorige opdracht gebruikten we `plt.hist()` waar we nu `plt.stairs()` gebruiken. Het verschil is dat plt.stairs een voorgerekende histogram waarden als input neemt en deze weergeeft, terwijl plt.hist de histogramwaarden zelf berekent en vervolgens weergeeft.
 ```
-
 
 
 ### De mathematische vorm van de snelheidsverdeling
@@ -259,7 +282,6 @@ We kunnen de verdeling nog scherper definiëren door te stellen dat de component
 $$
     f_{2D}(v)=f(v_x)f(v_y)
 $$
-
 
 Laten we nu de snelheidsverdeling beschouwen langs een willekeurige richting $r$, die een lineaire combinatie van de $x$- en $y$-richting is. Omdat dit een deelverzameling is van de twee-dimensionale snelheidsverdeling moet bovenstaande relatie hiervoor nog steeds gelden. Om de vorm van deze functie te vinden stellen we nu een differentiaalvergelijking op door te differentiëren naar $v_x$:
 
@@ -278,7 +300,7 @@ Met de Stelling van Pythagoras wordt dit:
 $$
     \frac{v_x}{v_r}\left(\frac{\partial f(v_r)}{\partial v_r}\right)=f(v_y) \frac{df(v_x)}{dv_x}
 $$
-
+<!-- #endregion -->
 
 Om deze differentiaalvergelijking op te lossen willen we een scheiding van variabelen toepassen. Daarvoor willen we eerst af van de variabele $v_y$. Dat kan door de vergelijking te delen door $f(v_r)=f(v_x)f(v_y)$ en de $v_x$ naar de andere kant te brengen:
 
@@ -366,11 +388,20 @@ for i in range(5000):
         speeds = [np.linalg.norm(p.v) for p in particles]
         partial_counts, bins = np.histogram(speeds, bins=num_bins, density='True', range=[0,3*V_0])
         tot_counts += partial_counts
-
+kb = 1.380649e-23
 norm_counts = tot_counts / 20
-
+v_mid = (bins[1:]+bins[:-1])/2
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return 2*(v*a)*np.exp(-a*(v**2))
+val, cov = curve_fit(maxwell2d, v_mid, norm_counts)
+T = particles[0].m/(2*val[0]*kb)
+kT = T*kb
+print("T = %.3e en kT = %.3e"%(T,kT))
+linspace = np.linspace(0,3*V_0,200)
+plt.plot(linspace, maxwell2d(linspace,val[0]), '--r')
+plt.stairs(norm_counts,bins,fill=True)
+plt.show()
+#Hieruit komt een kT van circa 0.5. Dit klopt aangezien m=1 & V_0=1 en uit E=((mV_0)**2)/2 is gelijk aan 0.5 wat betekent dat met deze elatische botsingen de energie wordt behouden
 ```
 
 ```{exercise}
@@ -390,5 +421,56 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
+def create_meerdere_particles(particles):
+    particles.clear()
+    for i in range(N):
+        vx = np.random.uniform(-V_0, V_0)
+        vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        if i < N/2 :
+            m = 1
+        else:
+            m = 4
+        particles.append(ParticleClass(m=m, v=[vx, vy], r=pos, R=RADIUS))
+particles = []
+create_meerdere_particles(particles)
+print([p.m for p in particles])
+tot_licht = np.zeros(num_bins)
+tot_zwaar = np.zeros(num_bins)
+
+kb = 1.380649e-23
+for i in range(5000):
+    take_time_step(particles)
+    if i % 250 == 0:
+        v_licht = [np.linalg.norm(p.v) for p in particles if p.m == 1]
+        v_zwaar = [np.linalg.norm(p.v) for p in particles if p.m == 4]
+        counts, bins = np.histogram(v_licht, bins=num_bins, density=True, range=[0, 3*V_0])
+        tot_licht += counts
+        counts_zwaar, bins = np.histogram(v_zwaar, bins=num_bins, density=True, range=[0, 3*V_0])
+        tot_zwaar += counts_zwaar
+def maxwell2d(v,a):
+    return 2*(v*a)*np.exp(-a*(v**2))
+norm_licht = tot_licht / 20
+norm_zwaar = tot_zwaar/20
+val_licht, cov_licht = curve_fit(maxwell2d, v_mid, norm_licht)
+val_zwaar, cov_zwaar = curve_fit(maxwell2d, v_mid, norm_zwaar)
+T_licht = particles[0].m/(2*val_licht[0]*kb)
+kT_licht = T_licht*kb 
+T_zwaar = 4/(2*val_zwaar[0]*kb)
+kT_zwaar = T_zwaar*kb
+print(kT_licht,kT_zwaar)
+v = np.linspace(0, 3*V_0, 200)
+plt.figure()
+plt.stairs(norm_licht, bins, fill=True, alpha=0.5, label="m = 1")
+plt.plot(v, maxwell2d(v, val_licht[0]))
+plt.stairs(norm_zwaar, bins, fill=True, alpha=0.5, label="m = 4")
+plt.plot(v, maxwell2d(v, val_zwaar[0]))
+plt.xlabel("Speed")
+plt.ylabel("Kansdichtheid")
+plt.legend()
+plt.show()
+```
+
+```python
 
 ```
