@@ -106,6 +106,27 @@ N = 40                         # Aantal deeltjes (1)
 V_0 = 1                        # Startsnelheid van deeltjes (m/s)
 RADIUS = 0.3                   # Straal van moleculen (m)
 DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen (s)
+
+
+#berekenen L uit exercise 1 en v uit exercise 2
+k_B = 1.380649e-23 #J/K 
+T = 293 #K 
+p = 10e5 #Pa
+
+V_molecuul = k_B * T / p 
+L = (V_molecuul**(1/3))*10**9
+
+print('de lengte ribbe is:', L, 'nm')
+
+k_B = 1.380649e-23
+T = 293
+m = 4.8e-26
+f = 2
+
+v = np.sqrt(f * k_B * T / m)
+print('de gemiddelde snelheid is:', v,  'm/s')
+
+#Doordat DT deze grootte heeft bewegen de deeltjes maar 10% van hun straal, op deze manier wordt voorkomen dat de deeltjes niet botsen en door elkaar heen gaan.
 ```
 
 ### Particle class
@@ -207,7 +228,7 @@ Door de random.uniform functie worden de deeltjes uniform verdeeld over de box.
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
 def create_particles(particles):
     ''' Leegmaken en opnieuw aanmaken van deeltjes '''
-    particles.clear
+    particles.clear()
     for i in range(N):
         vx = np.random.uniform(-V_0, V_0)
         vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)        
@@ -227,7 +248,7 @@ Leg uit hoe er in onderstaande code wordt voorkomen dat de botsing tussen twee d
 
 ```{solution} ex-recap-6
 als er deeltjes op elkaar botsen (collide_detection) wordt de snelheid aangepast d.m.v. particle_collision.
-Ook wordt hier elk deeltje onderling gecheckt met elk ander deeltje van de lijst.
+Ook wordt hier elk deeltje onderling gecheckt met elk ander deeltje van de lijst. Doordat hij begint bij i+1 wordt elk deeltje maar 1 keer gecontroleerd. 
 ```
 
 ```python editable=true slideshow={"slide_type": ""} tags=["NB2_init"]
@@ -931,5 +952,17 @@ ani = FuncAnimation(
 plt.close(fig)
 HTML(ani.to_jshtml())
 
+
+```
+
+```python
+
+```
+
+```python
+
+```
+
+```python
 
 ```

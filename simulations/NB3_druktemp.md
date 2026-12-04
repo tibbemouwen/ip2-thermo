@@ -240,7 +240,6 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 
 ```python tags=["NB3_check_const_temp"]
 # ruimte voor uitwerking
-
 particles = []
 temperatures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100) * DT
@@ -248,18 +247,38 @@ times = np.linspace(1, 100, 100) * DT
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
-    # vastleggen van temperatuur per tijdstap
     temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Time (s)')
-plt.ylabel('Temperature (K)')
+plt.xlabel('Time (simulatie eenheid)')
+plt.ylabel('Temperature (simulatie eenheid)')
 # plotten van tijd tegen temperatuur
 plt.plot(times, temperatures, '.k')
 plt.show()
 
-#ik snap hier geen kut van (is vogende opdracht)
 
+particles = []
+temperatures = np.zeros(100)
+times = np.arange(1, 101) * DT
+
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    temperatures[i] = temperature(particles)
+
+# omrekenen naar SI van opdracht 3 met waarden uit NB2
+M_F = 4.8e-26# kg
+L_F = 1.59e-9 / np.sqrt(100/40)# m
+V_F = 4.1e2# m/s
+
+t_SI = times * L_F / V_F
+T_SI = temperatures * M_F * V_F**2
+
+plt.figure()
+plt.xlabel('Tijd (s)')
+plt.ylabel('Temperatuur (K)')
+plt.plot(t_SI, T_SI, '.k')
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -364,7 +383,7 @@ plt.ylabel('Pressure [a.u.]')
 plt.plot(times, pressures, '-r')
 
 plt.show()
-
+#De pieken ontstaan omdat er alleen in bepaalde tijdstapjes deeljtes botsen en die kans dat dat gebeurd is willekeurig
 ```
 
 <!-- #region tags=[] -->
@@ -409,6 +428,10 @@ plt.ylabel('Pressure [a.u.]')
 plt.plot(times, pressures, '-r')
 
 plt.show()
+
+
+BOX_SIZE_0 = 10
+N = 40
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -643,6 +666,18 @@ relatief_800 = breedte_dubbel / mean_P_dubbel
 
 relatief_1e23 = relatief_800 * np.sqrt(800 / 10**23)
 print("Geschatte relatieve variatie bij 10^23 deeltjes:", relatief_1e23)
+
+```
+
+```python
+
+```
+
+```python
+
+```
+
+```python
 
 ```
 
