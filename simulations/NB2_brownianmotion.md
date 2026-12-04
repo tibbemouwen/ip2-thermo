@@ -933,15 +933,3 @@ HTML(ani.to_jshtml())
 
 
 ```
-
-```python
-
-```
-
-```python
-
-```
-
-```python
-
-```

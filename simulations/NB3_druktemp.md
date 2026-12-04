@@ -223,8 +223,11 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
     temp = 0.0 
-    ### YOUR CODE HERE ###
-    return temp
+    k = 1.380649*10**-23
+    f = 2
+    for p in particles:
+        temp += (p.m * np.dot(p.v, p.v))/(f*k)
+    return temp / len(particles)
 ```
 
 <!-- #region tags=[] -->
@@ -240,20 +243,23 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 
 particles = []
 temperatures = np.zeros(100, dtype=float)
-times = np.linspace(1, 100, 100)
+times = np.linspace(1, 100, 100) * DT
 
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.xlabel('Time (s)')
+plt.ylabel('Temperature (K)')
 # plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.plot(times, temperatures, '.k')
 plt.show()
+
+#ik snap hier geen kut van (is vogende opdracht)
+
 ```
 
 <!-- #region tags=[] -->
@@ -303,7 +309,6 @@ Programmeurs proberen het aantal globale variabelen te reduceren tot een minimum
 
 ```python tags=["NB3_init_ex4"]
 impulse_outward = 0.0
-pressure = 0.0
 
 def top_down_collision(particle: ParticleClass):
     global impulse_outward
@@ -347,7 +352,10 @@ particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
-### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
 
 plt.figure()
 plt.xlabel('Time [step]')
@@ -376,8 +384,31 @@ Zet je initiële waarden weer terug.
 <!-- #endregion -->
 
 ```python tags=[]
-### YOUR CODE HERE ###
+BOX_SIZE_0 = np.sqrt(1000)               # Hoogte en lengte startvolume
+N = 400                         # Aantal deeltjes
+V_0 = 1                        # Startsnelheid van deeltjes
+RADIUS = 0.3                   # Straal van moleculen
+DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
 
+
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+
+
+create_particles(particles)
+pressure = 0.0
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -408,7 +439,7 @@ def handle_walls(particles):
     for p in particles:
         left_right_collision(p)
         top_down_collision(p)    
-    alpha = 0.1
+    alpha = 0.07
     pressure = alpha * impulse_outward / (4 * BOX_SIZE_0 * DT) + (1-alpha) * pressure # omtrek volume is oppervlak (2D sim)
 ```
 
@@ -425,7 +456,18 @@ times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
 
-### YOUR CODE HERE ###
+pressure = 0.0
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 
 ```
 
@@ -437,7 +479,8 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+De omzetting veranderd alleen de eenheid. Het zorgt er niet voor dat het model automatisch een 10 bar fietsband voorstelt. Ook is ons model 2D in plaats van een 3D 
+fietsband. Verder bestaat ons model uit 40/400 gasdeeltjes, terwijl er in werkelijkheid natuurlijk veel meer gasdeeltjes in bijvoorbeeld in fietsband zitten.
 ```
 
 
@@ -448,8 +491,8 @@ De techniek die we hierboven hebben toegepast wordt *exponentieel voortschrijden
 Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit een logische naamgeving is.
 ```
 
-```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+```{solution} ex-druktemp-8 
+Exponentieel omdat de invloed van een waarde op het gemiddelde neemt steeds met dezelfde factor (1-alpha) af. Voortschrijdend omdat bij elke tijdstap de berekening steeds ook 1 stap meebeweegt. Gemiddelde omdat steeds een gewogen gemiddelde van de druk word berekend.
 ```
 
 
@@ -479,7 +522,30 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+A = BOX_SIZE_0**2
+m = particles[0].m
+v_squared = []
+
+for p in particles:
+    v_squared.append(np.dot(p.v, p.v))
+
+mean_v_squared = np.mean(v_squared)
+
+druk_theorie = m * len(particles) / A * (mean_v_squared / 2)
+druk_simulatie = np.mean(pressures[100:])                       #pas na 100 tijdstappen want dan heeft het gemiddelde de tijd gekregen om te settelen.
+
+print("druk simulatie:", druk_simulatie)
+print("druk theorie:", druk_theorie)
+
+
+    
+
+
+
+```
+
+```python
+
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -492,8 +558,11 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 
 ```{solution} ex-druktemp9b
-Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+R = N_A * K_b
+Hier is R de universele gasconstante
+N_A is de constante van Avagadro
+K_b is de Boltzmann-constante
+
 ```
 
 
@@ -519,12 +588,65 @@ Je ziet dat de druk een statistisch bepaalde grootheid is die met de tijd variee
 ```
 
 ```python
-### YOUR CODE HERE ###
+particles = []
+N_steps = 1000 
+N=400
+times = np.linspace(1, N_steps, N_steps)
+pressures = np.zeros(N_steps, dtype=float)
+
+def create_particles(particles):
+    """ Leegmaken en opnieuw aanmaken van deeltjes  in lijst """
+    particles.clear()
+    for i in range(N):
+        vx = np.random.uniform(-V_0, V_0)
+        vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)        
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
+
+create_particles(particles)
+
+pressure = 0.0
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+data = pressures[100:]  # laat de eerste 100 stappen weg
+mean_P = np.mean(data)
+breedte = np.std(data, ddof=1)
+
+plt.hist(data, bins=30)
+plt.xlabel("Pressure")
+plt.ylabel("Aantal tijdstappen")
+plt.show()
+
+#herhaal het experiment met dubbel zoveel deeltjes
+
+N = 800
+particles_dubbel = []
+pressures_dubbel = np.zeros(N_steps, dtype=float)
+
+create_particles(particles_dubbel)
+
+pressure = 0.0  # reset dezelfde drukvariabele die take_time_step bijwerkt
+
+for i in range(N_steps):
+    take_time_step(particles_dubbel)
+    pressures_dubbel[i] = pressure
+
+data_dubbel = pressures_dubbel[100:]
+mean_P_dubbel = np.mean(data_dubbel)
+breedte_dubbel = np.std(data_dubbel, ddof=1)
+
+relatief_800 = breedte_dubbel / mean_P_dubbel
+
+#schatting 10e23 deeltjes
+
+relatief_1e23 = relatief_800 * np.sqrt(800 / 10**23)
+print("Geschatte relatieve variatie bij 10^23 deeltjes:", relatief_1e23)
+
 ```
 
 ```python
-
-
 
 ```
 
